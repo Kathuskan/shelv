@@ -1,10 +1,10 @@
 # Shelv Sales and AI Blueprint
 
-Version 1.0 | 2 October 2026
+Version 1.1 | 13 October 2026
 
 This package contains 16 documents in both Markdown and Word formats: one PRD and one technology/setup guide for each of eight scopes. The scope is selling new and used physical books. Rentals are excluded. Overlapping summary ideas are combined into one summaries and review sentiment component.
 
-Start with the whole-app PRD and technology guide, then the core marketplace. Component folder numbers identify documents; the build sequence below determines implementation order. These are implementation specifications. New commands, services, and modules described in the guides still need to be built; this documentation task did not change application source code or deploy services.
+The whole-app, core, recommendation and semantic-search guides describe the current implementation and distinguish remaining requirements. The Librarian, summaries/sentiment, pricing and vision pairs remain future specifications. Read [the current implementation review](../PROJECT_STATUS.md) before following setup commands. Component folder numbers identify scopes, not the actual build order.
 
 ## Document index
 
@@ -19,22 +19,22 @@ Start with the whole-app PRD and technology guide, then the core marketplace. Co
 | Semantic vibe search | [Read](06-semantic-vibe-search/prd.md) | [Open](06-semantic-vibe-search/prd.docx) | [Read](06-semantic-vibe-search/tech-stack.md) | [Open](06-semantic-vibe-search/tech-stack.docx) |
 | Computer vision auto-lister | [Read](07-vision-auto-lister/prd.md) | [Open](07-vision-auto-lister/prd.docx) | [Read](07-vision-auto-lister/tech-stack.md) | [Open](07-vision-auto-lister/tech-stack.docx) |
 
-## Recommended build sequence
+## Current progress and next sequence
 
-1. Repair the current build, authentication, authorization, and deployment issues; remove active rental paths.
-2. Complete the sales marketplace, orders, stock reservations, payments, handover, reviews, and event instrumentation.
-3. Add basic recommendation feeds using metadata, recency, and popularity.
-4. Build the shared Python AI service, reliable jobs, provenance, evaluations, and grounded book overviews.
-5. Add semantic vibe search using approved catalogue embeddings and keyword retrieval.
-6. Add the Librarian with published policies and strictly authorized read-only order tools.
-7. Add computer vision listing drafts with mandatory seller review.
-8. Enable review sentiment and richer personalization when real evidence supports them.
-9. Train and release the pricing predictor only after mature completed-sale data and baseline comparisons justify it. Comparable-price guidance can be implemented earlier.
+1. Sales core implemented; verify real database transactions, provider sandbox and settlement/delivery operations before live commerce.
+2. Recommendation foundation connected; live ranking remains recent-api-v1. Personalized exercises are offline and need deliberate live integration.
+3. Semantic search connected locally through a separate Python repository before shared AI/summaries. It remains an experimental preview with observed relevance failures and weak inventory linking.
+4. Improve search evaluation/identity coverage and connect evaluated saved-book ranking while preserving existing consent and commerce rules.
+5. Build the Librarian on published policies and authorized read-only order tools.
+6. Add permitted-source summaries and seller-reviewed vision drafts with explicit jobs/versioning infrastructure.
+7. Add review sentiment and richer personalization once genuine data supports them; train pricing only after mature completed-sale history exists.
+
+Redis/BullMQ, a shared FastAPI AI service, Atlas vectors, hosted text/vision calls and work/edition separation are future infrastructure, not prerequisites for the current app. Existing Node work handles payments and notification tasks; it is not an AI job queue.
 
 ## How to use the guides
 
-Each PRD defines the user problem, scope, requirements, data, integrations, acceptance criteria, and dependencies. Each technology guide defines the selected tools, proposed setup, configuration, endpoint contracts, evaluation procedure, deployment, and fallback behavior. The whole-app guide owns shared infrastructure so component guides do not imply eight separate deployments.
+Each PRD defines the user problem, scope, requirements, data, integrations, acceptance criteria, and dependencies. Each technology guide defines the selected tools, proposed setup, configuration, endpoint contracts, evaluation procedure, deployment, and fallback behavior. The whole-app guide records current infrastructure. Search has its own repository/runtime; unbuilt component infrastructure must be selected and implemented explicitly.
 
-Numeric thresholds are proposed pilot gates, not measured outcomes. Sri Lanka, LKR, a solo-builder-friendly stack, and English-first AI are planning assumptions. Payment provider eligibility, settlement arrangements, policies, and content permissions require confirmation before the relevant live features are enabled.
+Numeric thresholds are proposed pilot gates, not measured outcomes. Sri Lanka and LKR are enforced by current checkout. English is the interface language; multilingual AI acceptance is still pending. Payment provider eligibility, settlement arrangements, policies, and content permissions require confirmation before the relevant live features are enabled.
 
 Official documentation references appear in the technology guides. Vendor plans, account access, package versions, and model availability should be rechecked when implementing. Preserve lockfiles and benchmark model changes.

@@ -1,13 +1,19 @@
 # Shelv Librarian Assistant Technology and Setup
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
+
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
 
 Implement the Librarian as a module in the shared FastAPI service, using Atlas Vector Search for approved help content and a hosted text model for grounded responses. Keep business authorization in Express. A lightweight explicit retrieval pipeline is sufficient; an agent framework is optional and not part of the initial stack.
 
 ## Setup and knowledge ingestion
 
 1. Complete the whole-app setup and implement authenticated read-only order lookup in the core marketplace.
-2. Create reviewed help documents covering seller eligibility, pickup, cancellations, refunds, condition disputes, account access, and contact support. Assign version, locale, and effective date before publication.
+2. Create reviewed help documents covering seller eligibility, seller-managed delivery, cancellations, refunds, condition disputes, account access, and contact support. Assign version, locale, and effective date before publication.
 3. Add app/librarian.py, app/retrieval.py, jobs/index_knowledge.py, and evals/librarian.py to the Python service. Implement a Node worker consumer for policy.published and policy.retired.
 4. Split documents by heading into roughly 300 to 600 token chunks, with small overlap where a section boundary needs context. Preserve the section title and source reference. Tune chunking against actual support questions.
 5. Generate embeddings using the configured shared model and insert derived KnowledgeChunk records through the worker. Create a dedicated policy vector index with filters for publication state, locale, and version.

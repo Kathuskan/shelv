@@ -3,3 +3,10 @@ node_modules/
 .DS_Store
 .env.example
 server/.demo-credentials.json
+__pycache__/
+# Local ML archive and datasets; vibe search has its own repository.
+/server/ml/vibe_search/
+/data/raw/
+/data/book_preprocessing/
+/data/final/
+/data/vibe_search/

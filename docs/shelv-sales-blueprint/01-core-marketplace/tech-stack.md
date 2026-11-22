@@ -1,78 +1,63 @@
 # Shelv Sales Marketplace Technology and Setup
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Implement this component inside the existing React and Express applications. MongoDB remains the source of truth. AI is not required to complete this setup. Read the whole-app guide for runtime installation, shared environment files, hosting, and the future worker contract.
+Run this component in the existing React/Express app with MongoDB transactions. AI is optional. The following paths and commands match current source code.
 
-## Dependencies and module boundaries
+## Dependencies and layout
 
-Use React Router for pages, the shared Axios client for API access, Zod for request validation, Mongoose for persistence, bcrypt for local passwords, and Passport for Google sign-in. Use server-managed HttpOnly cookie sessions with CSRF protection for state-changing requests. Add a Session collection with expiry and server-side revocation. During migration, explicitly retire legacy localStorage tokens after active sessions are reauthenticated.
+React Router and the shared Axios client drive active screens in client/src/core. Express 4 uses server/lib/validation.js for allowlists and validation, Mongoose for transactions, bcryptjs for passwords and Passport for Google OAuth. Authentication uses bearer JWT in localStorage, not cookie sessions. Server services separate order lifecycle, gateway and worker behavior; proposed server/modules folders do not exist.
 
-Organize server/modules into auth, catalog, listings, orders, payments, reviews, and admin. Each module has routes, validation, service functions, and persistence access. Controllers never accept arbitrary model updates. Keep Express 4 initially and wrap asynchronous errors consistently; an Express major upgrade is a separate change.
+## Setup
 
-## Setup steps
+1. Restore client/server dependencies and configure the environment as documented in the whole-app guide.
+2. Use Atlas or a MongoDB replica set; startup rejects standalone MongoDB because orders/discovery use transactions.
+3. Start npm run server and npm run dev in separate terminals.
+4. Register the intended admin and grant its role with npm --prefix server run admin -- account@example.com. There is no checked-in admin password.
+5. Configure email and Cloudinary, verify a seller application and approve it through administration.
+6. Optionally preview npm --prefix server run seed:demo, then pass -- --apply to create development accounts/listings. Generated credentials are ignored in server/.demo-credentials.json.
+7. Inspect npm --prefix server run migrate:sales before deliberately applying with -- --apply to a backed-up database. Scripts admin, seed:demo and migrate:sales now exist; reconcile:payments does not.
 
-1. Follow the whole-app dependency restoration instructions and save a database export. Make a repair branch before changing the current checkout.
-2. Correct the payment-success file and import, remove duplicate routes, and replace hardcoded frontend API URLs. Ensure client build and lint succeed.
-3. Create schemas and migration scripts for editions, listings, reservations, orders, payment attempts, refunds, settlements, sessions, and outbox events. Run the migration in dry-run mode and review counts before applying it to development data.
-4. Add validation and response allowlists. Implement email verification with hashed codes, short expiry, attempt caps, and server-side resend limits. Separate emailVerifiedAt from sellerStatus.
-5. Implement atomic stock reservation and an expiry/reconciliation worker. Use Mongo transactions on a replica set for stock, order, and outbox updates.
-6. Implement a mock payment adapter and complete all failure-path tests before connecting a gateway.
-7. Add the browser order flow, handover confirmation, review eligibility, and an operator reconciliation screen.
-
-Proposed scripts such as migrate:sales and reconcile:payments must be created and documented in server/package.json; they do not exist in the reviewed repository.
-
-## API contract
+## Implemented API
 
 | Method and path | Responsibility |
 | --- | --- |
-| GET /api/v1/listings | Public filtered page of active listings |
-| POST /api/v1/listings | Approved seller creates a validated sale listing |
-| PATCH /api/v1/listings/:id | Owner edits allowed fields with version check |
-| POST /api/v1/orders | Buyer reserves quantity and receives a server total |
-| POST /api/v1/orders/:id/payment | Creates an idempotent payment attempt |
-| GET /api/v1/orders/:id | Owner or authorized operator sees order status |
-| POST /api/v1/payments/webhook/:provider | Provider-specific verified notification |
-| POST /api/v1/orders/:id/handover | Authorized handover confirmation |
-| POST /api/v1/orders/:id/reviews | Eligible participant submits review |
+| POST /api/auth/register and /api/auth/login | Local account and bearer token |
+| GET /api/auth/me | Current authorized user |
+| POST /api/auth/send-otp and /api/auth/verify-otp | Seller email verification |
+| POST /api/auth/forgot-password and /api/auth/reset-password | Password recovery |
+| GET /api/books and /api/books/:id | Public sale browse and details |
+| POST /api/books; PUT /api/books/:id; DELETE /api/books/:id | Approved seller listing operations |
+| GET /api/seller/books and /api/seller/books/:id | Owner listing management |
+| PUT /api/user/profile; POST /api/user/profile-photo | Profile/address/photo |
+| GET /api/user/saved-books; PUT/DELETE /api/user/saved-books/:id | Core bookmarks |
+| POST /api/orders/quote and /api/orders | Server quotation and idempotent purchase |
+| GET /api/orders and /api/orders/:id | Authorized buyer/seller/admin orders |
+| POST /api/orders/:id/pay | Hosted card checkout |
+| POST /api/orders/:id/actions | Confirm, dispatch, deliver, collect, cancel, dispute, resolve and cash-refund actions |
+| POST /api/orders/:id/reviews | One buyer review after delivery |
+| POST /api/webhook | Raw-body Stripe signature verification |
+| PUT /api/admin/users/:id; GET /api/admin/users | Seller/admin management; GET list is /api/admin/users |
+| GET /api/admin/books; DELETE /api/admin/books/:id | Listing moderation |
 
-Versioned routes are proposed replacements; migrate frontend callers deliberately and keep temporary compatibility only where tested. Error responses use code, message, requestId, and fieldErrors. Use 401 for unauthenticated, 403 for denied, 409 for stock or version conflicts, and 422 for invalid input. Enforce idempotency keys for order and payment creation.
+Core routes remain /api, while newer discovery/search routes use /api/v1. There is no /api/v1/listings replacement. Errors use message and appropriate HTTP status, not a universal requestId/fieldErrors contract. Order creation requires an Idempotency-Key; listing edits require the existing version contract.
 
-## Reservation and payment algorithm
+## Stock and payment algorithm
 
-Store stockOnHand and reservedQuantity. Within one transaction, conditionally increment reservedQuantity only when available stock covers the request, then create Reservation and Order with an immutable total. The release job conditionally moves an active reservation to expired and decrements reservedQuantity once.
+Within one transaction, verify seller/stock, lock the seller and reduce Book.stock, then create Order with request fingerprint and immutable snapshots. The stockReleased guard ensures cancellation or expiry restores quantity once. Stripe session/refund IDs and state live on Order. Card stock is held for 60 minutes; a newly created session requires more than 31 minutes remaining. COD remains placed until handled or cancelled.
 
-A valid paid callback conditionally consumes the active reservation, decrements stockOnHand and reservedQuantity, updates PaymentAttempt, and writes an outbox event. If the reservation is already expired or consumed by another attempt, use the late-payment recovery policy. Database uniqueness on provider references prevents duplicate financial processing.
+Enable card checkout only with CARD_PAYMENTS_ENABLED=true, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. Set webhook to BACKEND_URL/api/webhook for checkout.session.completed and checkout.session.async_payment_succeeded. Use hosted redirects; VITE_STRIPE_PK is unused. Gateway methods are create, retrieve, verify, refund and retrieveRefund. PayHere and PAYMENT_PROVIDER=mock are not runtime integrations; tests inject fixture gateways.
 
-Payment adapters expose createPayment, verifyNotification, queryPayment, and requestRefund. Normalize provider results into internal states. Preserve provider-specific raw verification input until signature checks finish. Retry transient failures through reconciliation without duplicating charges.
+The worker performs reconciliation every 30 seconds. Refund status becomes refunded only after provider success. Seller settlement is not automated; no commissions, transfers or payout ledger exist.
 
-## Payment provider configuration
+## Uploads and email
 
-Use PAYMENT_PROVIDER=mock for local and CI tests. Implement a gateway adapter only after confirming that the business entity and seller settlement arrangement are supported. For a Sri Lankan merchant, evaluate PayHere; retain Stripe only if the actual merchant setup qualifies. These are provider candidates, not a claim that either supports the intended marketplace settlement flow.
+Book uploads allow up to five JPEG/PNG/WebP images at 5 MB each; profile upload allows one at 5 MB. MIME/format checks exist; decoded-image validation, stored Cloudinary public IDs and orphan cleanup remain backlog. Public covers use Cloudinary width/quality/format delivery transformations.
 
-For PayHere, keep merchant ID and merchant secret on the backend, generate checkout values from the order snapshot, verify server notification checksums according to the provider's current documentation, and compare order, amount, currency, and status. The browser return page reads the order status from Shelv. Use sandbox credentials and a publicly reachable staging notification URL for integration tests.
+Email uses EMAIL_USER and EMAIL_PASS. Seller OTPs are hashed, expire after ten minutes and have attempt/resend limits. Reset links expire after thirty minutes. Notification emails are retried; orders remain the authoritative status.
 
-For Stripe, configure STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, bind orderId and paymentAttemptId through metadata, and verify raw-body signatures. Retrieve and validate provider state when reconciling uncertain events. Never accept a submitted listing price as the charge amount.
+## Verification and release
 
-## Frontend and uploads
+Use npm test, npm run lint and npm run build. Both order/discovery database suites run with explicit TEST_MONGO_URI supplied to npm test; they create/drop only unique test databases. npm --prefix server run test:integration runs the order suite only. Optional Playwright fixture checks live in client/scripts/check-ui.cjs and require external browser tooling.
 
-Create buyer order history, seller orders, listing editor, and admin reconciliation pages. Centralize session fetching and expired-session recovery. Ensure authentication survives the chosen production domain arrangement. Display payment pending, confirmed, failed, and refund-pending states accurately.
-
-Use one Cloudinary upload path for listing images. Enforce a proposed 5-image limit, 8 MB per image, MIME and decoded-image validation, and total request limits. Store publicId and dimensions alongside URL. Remove orphaned uploads through a scheduled cleanup. Profile pictures use a separate size limit and endpoint. Validate these limits against actual user photographs before launch.
-
-## Tests and operating checks
-
-Create API tests using Supertest against an isolated replica-set database and Playwright browser tests against mocked payments. Test the purchase and refund flow, authorization matrix, last-copy race, expired reservation, duplicate and out-of-order callbacks, invalid signatures, seller suspension, and rental migration.
-
-Run npm --prefix client run build and npm --prefix client run lint. Add server test scripts and run them in CI. Add a health readiness check that fails when the database is unavailable. Record unmatched payment callbacks and allow operators to resolve them with an audit reason.
-
-Deploy the API and frontend before enabling AI. Set the payment feature flag off until gateway sandbox tests, settlement decisions, production credentials, and notification verification are complete. Rollback must preserve orders and payments; disable new checkout rather than deleting financial records.
-
-## References
-
-- PayHere checkout and notification contract: https://support.payhere.lk/api-%26-mobile-sdk/checkout-api
-- PayHere merchant application: https://support.payhere.lk/application-process
-- Stripe merchant availability: https://stripe.com/global
-- Stripe fulfillment: https://docs.stripe.com/checkout/fulfillment
-
-Provider requirements checked 2 October 2026; confirm account-specific eligibility during setup.
+The 13 October review passed frontend checks and 53 server tests, with two database suites skipped. Fixture gateways and signature tests do not prove live payment/refund behavior. Add real transaction tests, deployed OAuth checks, shared rate limits, readiness monitoring, restoration and settlement procedures before a paid public rollout.

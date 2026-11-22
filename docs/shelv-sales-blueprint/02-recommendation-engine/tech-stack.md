@@ -1,64 +1,54 @@
 # Shelv Recommendation Engine Technology and Setup
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Use the shared Express API, MongoDB, Redis cache, and Python service. The first implementation uses catalogue rules and does not require a hosted language model. Later stages add scikit-learn content models and shared embeddings. This guide extends the whole-app setup; it does not create a second queue or AI deployment.
+The current runtime is JavaScript in the existing Express API and React homepage, with MongoDB transactions. Redis, Python ranking, trained models and recommendation caches are not used. See event-api.md for the full implemented contract.
 
-## Libraries and records
+## Files and records
 
-Use pandas and NumPy for event preparation, scikit-learn for TF-IDF and nearest-neighbor baselines, and joblib for trusted model artifacts. Reuse pymongo and Pydantic from the shared environment. Keep optional collaborative-model libraries out of the initial install until evaluation demonstrates a need.
+- server/services/discovery.js owns consent, feed selection, request attribution, events and bookmark cleanup.
+- server/routes/discovery.js mounts authenticated routes under /api/v1.
+- UserPreference holds an opaque actorId, enabled flag, explicit languages/genres, derived saved/dismissed IDs and revision.
+- RecommendationSnapshot records requestId, actorId, ordered listing IDs, surface, version and one-hour expiry.
+- InteractionEvent records the allowed action, actor, listing, request/rank, client/server times, fingerprint and server-derived version. Raw events have a 90-day TTL.
+- client/src/core/Recommendations.jsx and recommendationEvents.js implement opt-in UI, visibility impressions and ordered retryable events.
 
-InteractionEvent stores eventId, pseudonymous user or session ID, eventType, editionId, listingId, surface, rank, requestId, occurredAt, and algorithmVersion. RecommendationSnapshot stores candidate IDs, score components, generatedAt, expiresAt, and version. UserPreference stores explicit language and genre choices, opt-out state, and derived profile version. Never include contact details or private support messages in feature vectors.
+Derived lists are capped at 1,000 saves and 1,000 dismissals. Neither emails nor addresses enter discovery records. Transactions serialize consent through the preference revision write. Existing Atlas/replica-set requirements apply.
 
-## Implementation and setup
+## Live setup and API
 
-1. Implement POST /api/v1/events with an allowlist of impression, click, save, and dismiss events, rate limits, deduplication, and consent handling. Generate paid and completed events only inside the core service.
-2. Implement GET /api/v1/recommendations?surface=home with a recent/popular baseline and deterministic tie-breaking. This endpoint must work before Python ranking exists.
-3. Add app/recommendations.py to the shared FastAPI app and implement POST /internal/recommendations. Inputs contain approved preferences and candidate context, never unrestricted database queries.
-4. Implement ai-service/jobs/train_recommendations.py and ai-service/evals/recommendations.py for offline development. These named modules are planned files, not existing commands in the repository.
-5. Create daily aggregation jobs through the existing Node worker. Persist snapshots through validated business-service code and invalidate after inventory or preference changes.
-6. Enable the Python ranking adapter behind RECOMMENDATIONS_MODE=content, retaining RECOMMENDATIONS_MODE=baseline for rollback.
+Start the normal app; no additional recommendation service or dependency installation is required. Sign in, enable Book suggestions and interact with cards.
 
-## Contract and configuration
+| Route | Contract |
+| --- | --- |
+| GET /api/v1/recommendation-preferences | Current enabled flag and explicit choices |
+| PUT /api/v1/recommendation-preferences | enabled plus optional languages/genres, up to ten each |
+| DELETE /api/v1/recommendation-preferences | Disable, clear derived/history records and rotate identity |
+| GET /api/v1/recommendations?surface=home&limit=12 | Authenticated opt-in feed; limit 1–24 |
+| POST /api/v1/events | impression, click, save or dismiss; no client actor/version/purchase fields |
 
-```json
-{
-  "surface": "home",
-  "limit": 12,
-  "preferences": {"languages": ["en"], "genres": ["fiction"]},
-  "excludeEditionIds": [],
-  "profileVersion": "v1"
-}
-```
+Feed responses include requestId, algorithmVersion, experimentAssignment, generatedAt and ranked items. Save events require the listing already saved through PUT /api/user/saved-books/:id. Exact event retry returns duplicate:true; reuse with changed content returns 409. Snapshot expiry is enforced explicitly, not just by TTL.
 
-The internal response contains items with editionId, score, and reasonCode, plus algorithmVersion and fallbackUsed. Express chooses active seller listings and rechecks current price and stock. Return an opaque recommendation requestId for impression attribution. Cap limits and input-array sizes.
+Rate limits are process-local per authenticated user: 30 feed requests, 120 events and 20 preference writes per minute per limiter. Live feed scans 500 newest candidates, caps seller/author at three and deduplicates normalized ISBNs. Caps are fixed, not configurable via REC_* environment settings. No RECOMMENDATIONS_MODE setting is implemented.
 
-Set REC_CACHE_TTL_SECONDS=300, REC_MAX_PER_SELLER=3, and REC_INFERENCE_TIMEOUT_MS=500 as initial tuning values. Include surface, profile version, catalogue version, and filters in cache keys. A TTL is a freshness optimization; authoritative eligibility checks still run on every response.
-
-## Training and evaluation setup
-
-Create a versioned export of eligible historical interactions with the feature values available at the time. Partition by time, compute popularity from training data only, and evaluate unseen users and editions separately. Avoid using future completed sales in past recommendation features. Start with curated relevance cases plus a recent/popular baseline before claiming learned personalization.
-
-The future command contract, once the modules exist, is:
+## Offline lesson commands
 
 ```sh
-cd ai-service
-.venv/bin/python -m jobs.train_recommendations \
-  --dataset data/recommendations-v1.parquet --output artifacts/rec-v1
-.venv/bin/python -m evals.recommendations \
-  --model artifacts/rec-v1 --dataset data/rec-holdout.parquet
+npm --prefix server run learn:recommendations
+npm --prefix server run learn:content
+npm --prefix server run learn:profile
+npm --prefix server run learn:cold-start
+npm --prefix server run learn:evaluate
+npm --prefix server run learn:explore
+npm --prefix server run learn:feedback
 ```
 
-Install pyarrow in the locked training dependency group when using Parquet exports. Store artifact checksum, feature schema, training cutoff, dataset identifier, and metrics in ModelVersion. Load only internally produced artifacts; pickle-derived formats such as joblib must never be accepted from users.
+learn:recommendations covers lessons one and two; the remaining commands cover three through eight. Fixtures in server/data/recommendations are fictional, isolated from production activity and documented separately. They demonstrate ranking concepts without a database or Python dependency.
 
-## Deployment and troubleshooting
+## Verification
 
-Deploy ranking in the existing private AI service. Run retraining as a scheduled job, not inside an HTTP request. Use a champion/challenger configuration to test a new model before switching traffic. If recommendations return no candidates, check user exclusions, catalogue coverage, and stock filters before loosening privacy or eligibility restrictions.
+npm test includes discovery validation/service/client tests and lessons. TEST_MONGO_URI supplied to npm test enables both real database suites; alternatively run node --test server/test/discovery.integration.test.js with that separate URI. The suite validates durable authentication, consent, attribution, concurrent retries, save state and opt-out. It remains skipped without that URI; model doubles do not prove database serialization.
 
-If latency rises, serve the cached baseline while rebuilding candidates in the background. If events are missing, verify browser impression delivery and server event counters separately. Track cache hit rate, fallback frequency, score distribution, and seller concentration.
+## Next implementation
 
-## Verification checklist
-
-Test new-user fallback, duplicate editions, opt-out, deleted users, hidden sellers, sold-out books, manipulated engagement, stale caches, and AI service failure. Require stable deterministic fixtures and an offline report against popularity. The integration test must confirm that model scores never override a core stock or seller restriction.
-
-Reference for implementation APIs: https://scikit-learn.org/stable/modules/feature_extraction.html
+Use the lessons as designs, not as measured models. First connect a tested saved-book/content ranker inside the current service, comparing with recent-api-v1. Preserve current attribution, truthful reasons and eligibility. Add Python/scikit-learn or embedding ranking only after an explicit service contract and dataset/evaluation justify it. Popularity, caches, aggregation jobs, experiment rollout, account-deletion cleanup and configurable diversity are unimplemented future work.

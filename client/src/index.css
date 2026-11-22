@@ -830,3 +830,41 @@ details form {
     gap: 14px;
   }
 }
+
+.vibe-search { margin: 2rem 0; padding: 1.5rem; border: 1px solid #d7d1c4; border-radius: 1rem; }
+.vibe-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
+.vibe-result { padding: 1rem; border: 1px solid #d7d1c4; border-radius: .75rem; overflow-wrap: anywhere; }
+.vibe-result h4 { margin-top: 0; }
+.vibe-result p { white-space: pre-line; }
+
+.semantic-search-panel {
+  margin: 20px 0 32px;
+  padding: clamp(18px, 3vw, 30px);
+  background: linear-gradient(125deg, #f0ebff, #faf8ff 65%, #fff8ef);
+  border: 1px solid #d8cef3;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px #57408c0a;
+}
+.semantic-search-label {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e2d8fb;
+  color: #49317b;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .04em;
+}
+.semantic-search-intro h3 { font-size: clamp(22px, 3vw, 29px); line-height: 1.25; margin-bottom: 10px; }
+.semantic-search-intro p { color: #595368; max-width: 720px; }
+.semantic-search-panel .search-bar { margin: 18px 0 14px; border-color: #c9b9e9; box-shadow: 0 3px 10px #57408c09; }
+.semantic-search-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.semantic-search-examples span { color: #595368; font-size: 12px; font-weight: 650; }
+.semantic-search-examples button { font-size: 12px; text-align: left; color: #49317b; }
+.semantic-search-examples button:hover { background: #eee7fc; border-color: #9c83c9; }
+.semantic-search-note { font-size: 12px; color: #625a71; margin: 15px 0 0; }
+@media (max-width: 600px) {
+  .semantic-search-panel .search-bar { padding: 12px; gap: 12px; }
+  .semantic-search-panel .search-bar .button { width: 100%; }
+}

@@ -10,6 +10,7 @@ import useResource from "./useResource";
 import { SaveBook } from "./SavedBooks";
 import { ErrorMessage, Field, Loading } from "./Common";
 import Recommendations from "./Recommendations";
+import SearchResults from "./VibeSearch";
 function Cover({ book }) {
   const src = book.images?.[0];
   return src ? (
@@ -54,14 +55,16 @@ export function Home({ user }) {
     q = params.get("q") || "",
     condition = params.get("condition") || "",
     page = Number(params.get("page") || 1);
-  const { data, error, loading } = useResource(
-    `/api/books?${params.toString()}`
+  const { data, error, loading, reload } = useResource(
+    q.trim() ? `/api/v1/search?${new URLSearchParams({ q, condition, limit: '24' })}` : `/api/books?${params.toString()}`
   );
   function search(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const nextQuery = String(form.get("q") || '').trim();
+    if (nextQuery === q && form.get('condition') === condition) reload();
     setParams({
-      q: form.get("q"),
+      q: nextQuery,
       condition: form.get("condition"),
       page: "1",
     });
@@ -110,17 +113,25 @@ export function Home({ user }) {
         <div className="page-heading">
           <div>
             <p className="eyebrow">THE MARKETPLACE</p>
-            <h2>Fresh on the shelves</h2>
+            <h2>{q ? 'Books for your search' : 'Find your next read'}</h2>
           </div>
-          <span className="badge">{data?.total ?? "…"} books</span>
+          <span className="badge">{q ? data?.items?.length ?? '…' : data?.total ?? '…'} books</span>
         </div>
+        <div className="semantic-search-panel">
+          <div className="semantic-search-intro">
+            <span className="semantic-search-label">✦ Semantic book search · Preview</span>
+            <h3>Search for a feeling. Find your next story.</h3>
+            <p id="semantic-search-help">Describe a mood, topic, or the kind of read you want — or enter a title or author. One search, more ways to discover.</p>
+          </div>
         <form className="search-bar" onSubmit={search}>
           <Field
-            title="Search books"
+            title="Search by title, author, topic, or mood"
             name="q"
+            key={q}
             defaultValue={q}
-            placeholder="Search title or author…"
-            maxLength={100}
+            placeholder="Roots, books by Agatha Christie, or a comforting story about friendship…"
+            maxLength={500}
+            aria-describedby="semantic-search-help"
           />
           <Field title="Condition">
             <select name="condition" defaultValue={condition}>
@@ -129,11 +140,21 @@ export function Home({ user }) {
               <option>Used</option>
             </select>
           </Field>
-          <button className="button">Find a book</button>
+          <button className="button">Find my next read ↗</button>
         </form>
+          <div className="semantic-search-examples" aria-label="Example searches">
+            <span>Try a search:</span>
+            {['A comforting story about friendship', 'An easy book about genetics', 'Books by Agatha Christie'].map(example => (
+              <button type="button" key={example} onClick={() => setParams({ q: example, condition, page: '1' })}>{example}</button>
+            ))}
+          </div>
+          <p className="semantic-search-note">Available books first. Other relevant books stay visible, with availability clearly marked.</p>
+        </div>
         <ErrorMessage>{error}</ErrorMessage>
-        {loading ? (
+        {error ? null : loading ? (
           <Loading />
+        ) : q.trim() ? (
+          <SearchResults data={data} onClarify={text => setParams({ q: text, condition, page: '1' })} />
         ) : data?.items.length ? (
           <div className="book-grid">
             {data.items.map((book) => (
@@ -146,7 +167,7 @@ export function Home({ user }) {
             <p>No books match this search. Try another title or author.</p>
           </div>
         )}
-        <div className="pagination">
+        {!q.trim() && !error && <div className="pagination">
           <button
             disabled={page <= 1}
             onClick={() => setParams({ q, condition, page: String(page - 1) })}
@@ -162,7 +183,7 @@ export function Home({ user }) {
           >
             Next
           </button>
-        </div>
+        </div>}
       </section>
     </>
   );

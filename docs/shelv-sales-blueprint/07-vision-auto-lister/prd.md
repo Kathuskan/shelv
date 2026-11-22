@@ -1,6 +1,12 @@
 # Shelv Computer Vision Auto Lister Product Requirements
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
+
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
 
 Reduce the effort of creating a sale listing by extracting visible book details from seller photographs and presenting an editable draft. The seller confirms every consequential field before publication. This component improves the existing listing form and does not create a separate selling workflow.
 
@@ -8,7 +14,7 @@ Reduce the effort of creating a sale listing by extracting visible book details 
 
 An approved seller photographs the front cover and optionally the back cover, ISBN page, and visible defects. The system checks image quality, proposes title and author, reads a possible ISBN, and searches the canonical catalogue. It presents one or more edition candidates and highlights fields needing confirmation.
 
-After choosing the edition, the seller confirms condition, defects, quantity, price, and pickup area. A separate pricing suggestion may be requested if available. The ordinary core listing API performs the final validation and publication.
+After choosing the edition, the seller confirms condition, defects, quantity, price, and dispatch location and delivery fee. A separate pricing suggestion may be requested if available. The ordinary core listing API performs the final validation and publication.
 
 ## Requirements
 

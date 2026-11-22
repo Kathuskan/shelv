@@ -1,0 +1,71 @@
+{
+  "description": "Invented story descriptions and tags authored for these fictional teaching books. These are sample content, not verified facts about published books or AI-inferred plots. English metadata is also used for the fictional Tamil edition.",
+  "books": {
+    "000000000000000000000001": {
+      "description": "A lonely apprentice takes a job in a magical village library. While helping neighbors recover misplaced stories, she builds lasting friendships and finds a community that welcomes her.",
+      "themes": ["friendship", "belonging", "community", "new beginnings"],
+      "moods": ["comforting", "gentle", "hopeful"],
+      "readingLevel": "accessible"
+    },
+    "000000000000000000000002": {
+      "description": "A botanist on Mars joins a small crew trying to grow the colony's first garden. Failed experiments teach them to cooperate, adapt, and keep trying far from home.",
+      "themes": ["space exploration", "gardening", "teamwork", "resilience"],
+      "moods": ["hopeful", "curious", "reflective"],
+      "readingLevel": "accessible"
+    },
+    "000000000000000000000003": {
+      "description": "After returning to her coastal hometown, a woman exchanges letters with an estranged sibling. Their correspondence explores family memories, grief, and the possibility of reconciliation.",
+      "themes": ["family", "grief", "reconciliation", "homecoming"],
+      "moods": ["bittersweet", "reflective", "tender"],
+      "readingLevel": "accessible"
+    },
+    "000000000000000000000004": {
+      "description": "A widower reopens a neighborhood tea shop. Shared meals and patient conversations bring lonely neighbors together, creating new friendships and a place to begin again.",
+      "themes": ["friendship", "community", "loneliness", "new beginnings"],
+      "moods": ["comforting", "gentle", "hopeful"],
+      "readingLevel": "accessible"
+    },
+    "000000000000000000000005": {
+      "description": "An archivist discovers that a magical archive loses a memory every midnight. She follows coded records to uncover who is changing the city's past and why.",
+      "themes": ["memory", "mystery", "secrets", "discovery"],
+      "moods": ["mysterious", "suspenseful", "atmospheric"],
+      "readingLevel": "intermediate"
+    },
+    "000000000000000000000006": {
+      "description": "A young glassmaker and a fragile dragon cross a dangerous mountain range to protect their village. Their adventure tests courage, trust, and loyalty.",
+      "themes": ["adventure", "courage", "friendship", "loyalty"],
+      "moods": ["exciting", "tense", "hopeful"],
+      "readingLevel": "accessible"
+    },
+    "000000000000000000000007": {
+      "description": "A practical introduction to creative writing with short exercises on observation, characters, and revising a first draft. Designed for beginners building a regular writing habit.",
+      "themes": ["creative writing", "creativity", "practice", "learning"],
+      "moods": ["encouraging", "practical"],
+      "readingLevel": "beginner"
+    },
+    "000000000000000000000008": {
+      "description": "An exiled mapmaker discovers a concealed kingdom divided by rival rulers. To prevent a war, she must decide whom to trust and confront her own family's role in the conflict.",
+      "themes": ["political intrigue", "loyalty", "power", "family"],
+      "moods": ["dark", "tense", "suspenseful"],
+      "readingLevel": "intermediate"
+    },
+    "000000000000000000000009": {
+      "description": "The fictional Tamil edition of The Glass Dragon: a young glassmaker and a fragile dragon cross a dangerous mountain range to protect their village, testing courage, trust, and loyalty.",
+      "themes": ["adventure", "courage", "friendship", "loyalty"],
+      "moods": ["exciting", "tense", "hopeful"],
+      "readingLevel": "accessible"
+    },
+    "000000000000000000000010": {
+      "description": "Engineers and gardeners aboard an aging space station work together to rescue an orchard that feeds their community. The story explores sustainable living and cooperation under pressure.",
+      "themes": ["space", "gardening", "sustainability", "teamwork"],
+      "moods": ["hopeful", "thoughtful", "tense"],
+      "readingLevel": "intermediate"
+    },
+    "000000000000000000000011": {
+      "description": "A research crew beneath Europa's ice detects an unexplained repeating signal. As equipment fails, the scientists must investigate the signal while keeping one another alive.",
+      "themes": ["space exploration", "scientific discovery", "mystery", "survival"],
+      "moods": ["suspenseful", "isolated", "curious"],
+      "readingLevel": "intermediate"
+    }
+  }
+}

@@ -1,45 +1,39 @@
 # Shelv Semantic Vibe Search Product Requirements
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Let readers describe the kind of book they want in natural language, such as "a gentle mystery with little violence under Rs 2000." Combine meaning-based retrieval with exact matching and enforce the user's explicit price, language, condition, and availability filters. This component handles an intentional query and shares catalogue representations with the recommendation engine.
+One homepage field now accepts title, author, topic and mood requests. The app integrates a separate Python retrieval project and checks real seller availability afterward. This is a locally connected experimental preview; human relevance acceptance and production deployment remain incomplete.
 
-## Scope and experience
+## Current reader experience
 
-The main search box accepts titles, authors, ISBNs, or descriptive queries. Exact ISBN and strong title matches remain prominent. Users can inspect extracted filters and change them. Results display ordinary listing cards with supported reasons such as a matching theme, never fabricated descriptions.
+Exact title requests stay specific to that title. Explicit author requests use full-catalogue metadata and do not substitute semantic neighbors. Descriptive requests combine metadata matches with model candidates. Available offers appear before other matching books, preserving relative semantic order within each group. External records without a verified offer remain visible with source links; they are not purchasable until a real eligible listing exists.
 
-A mood or theme query is subjective. The interface should acknowledge uncertainty, especially for content sensitivities or topics not supported by the available descriptions. Do not promise that a book contains no violence or no triggering content unless reliable evidence supports that claim.
+Clarification handles a small explicit set of vague requests such as gen and generic book requests; it is not a general dialogue model. Explanations are deterministic metadata matches or verbatim description excerpts. Similarity does not establish absence of violence, peacefulness or factual topic coverage.
 
-## Requirements
+## Revised requirements
 
-- SEM-01: Retrieve using both lexical matching and vector similarity, with a keyword fallback.
-- SEM-02: Enforce price and stock as hard constraints using current listing data. Model inference cannot relax a buyer's budget silently.
-- SEM-03: Search across eligible editions and expand them into active seller listings. Distinguish translations and formats.
-- SEM-04: Explain matches only from approved metadata or source-backed tags. Similarity alone does not establish a factual claim.
-- SEM-05: Keep search usable during embedding-provider or vector-index failure.
-- SEM-06: Offer a useful zero-result state with removable filters and optional saved search or wanted request.
-- SEM-07: Respect language choice and show when cross-language results are included. Additional languages require separate evaluation.
+- SEM-01 Implemented preview: lexical metadata plus private semantic retrieval. This is not Atlas Search or reciprocal rank fusion. Exact requests bypass semantics; descriptive requests merge metadata before semantic candidates.
+- SEM-02 Partial: available offers require current approved seller/stock and an optional New/Used condition filter. Price budgets, language/location filters and natural-language hard-filter extraction are future work.
+- SEM-03 Partial: checked ISBN equivalence or administrator-reviewed identity links connect external records to seller listings. Work/edition separation and source duplicate deduplication remain future work.
+- SEM-04 Implemented: source metadata and quoted descriptions provide explanations; there is no generated synopsis or per-card language-model call.
+- SEM-05 Partial: title/author metadata lookup works with the Python service offline, provided the exported catalogue file exists. Descriptive fallback visibly reports metadata-only results; without matches it returns 503. Ordinary blank-query browsing remains independent.
+- SEM-06 Implemented basic empty/clarification states. Saved searches and wanted requests are future work.
+- SEM-07 Experimental: multilingual queries can be encoded, but Sinhala/Tamil relevance is not certified. There is no explicit language filter UI.
 
-## Retrieval flow
+## Retrieval and identity flow
 
-Normalize the query and detect exact ISBN or obvious structured filters. For an explicit UI filter, trust the validated UI value. When natural-language parsing is ambiguous, show the interpreted filter or ask for clarification rather than quietly narrowing the catalogue.
+Export full catalogue metadata and build the Python release from the same CSV snapshot. Express searches metadata and bounded seller title/author matches; for descriptive queries it calls the private search service. A mismatched CSV hash rejects semantic results. Availability then joins source identities to current Book records and eligible sellers. Checkout repeats authoritative stock/price checks.
 
-Run lexical and semantic retrieval, merge their ranked candidates, deduplicate editions, and then hydrate eligible listings. Price and availability may change after indexing, so recheck them from the business database before returning results. Over-fetch and continue to the next candidate batch when necessary; do not show sold-out results merely to fill the page.
+ISBN checks validate ISBN-10/13 checksum and canonicalize equivalent ISBNs while rejecting known language/edition conflicts. Missing ISBNs need a reviewed administrator link fingerprinted against both catalogue and listing identities. Fuzzy/title-only matching never asserts that an external source record has an available offer. Direct listing title lookup can show actual inventory independently.
 
-The recommendation engine can reuse an edition embedding for related-book suggestions. The Librarian uses a separate policy index and only calls this search through an approved public-catalogue tool.
+## Current release evidence and gaps
 
-## Data and freshness
+Recorded local evidence on 13 October contains 12,999 catalogue records and a structural-v2 index of 7,374 candidates using pinned BAAI/bge-m3. These are source rows, not unique works. Previously recorded real requests exercised the service, API and UI. This audit reran app tests, lint and build, not the model benchmark.
 
-Embed title, author, language, category, approved description or overview, and supported theme tags. Keep seller contact data and private behavioral profiles out of public vectors. Record the text hash and model version so edits trigger deterministic reindexing.
+The peaceful-reading query ranked Dracula first and genetics excerpts did not substantiate the requested topic. These remain quality failures. Existing inventory also lacks sufficient usable ISBN/reviewed links, leaving most external semantic matches without verified offers. See ../../vibe-search/VERIFICATION.md for exact evidence.
 
-A catalogue update produces an indexing job. A listing becoming unavailable takes effect immediately through API filtering even before the search index refreshes. A withdrawn content source requires removal or rebuilding of derived text and embeddings.
+## Acceptance and next work
 
-## Acceptance and evaluation
+Preserve failure cases and obtain independent human development judgments on the exact catalogue snapshot. Compare metadata/semantic approaches, agree relevance and preference acceptance criteria, freeze tuning before held-out evaluation and report uncertainty. Software contract tests and vector alignment do not establish ranking quality.
 
-Create a fixed set of at least 100 manually judged queries covering exact titles, ISBNs, misspellings, moods, nonfiction topics, price limits, sparse descriptions, and no-match cases. Compare against the existing keyword baseline with NDCG at 10 and Recall at 10. Proposed release gate: improve judged relevance overall without degrading exact ISBN behavior, and pass every hard-filter test.
-
-Measure zero-result rate, query reformulation, saves and completed purchases per search session, response latency, and cost. A proposed p95 search target is 2 seconds at pilot load. Use keyword fallback after the semantic timeout; do not block the whole page waiting for a model.
-
-## Build order and risks
-
-Implement reliable keyword search and filters first, canonical edition text second, embedding jobs and indexes third, hybrid ranking fourth, and optional natural-language filter extraction last. A generative query parser is not required for the first semantic release. Main risks are sparse descriptions, multilingual relevance gaps, stale stock, unsupported match explanations, and high per-query costs.
+Improve identity coverage through reviewed edition links; do not fabricate listings or infer availability by title. Then address reranking/preference handling, explicit filters, deduplication, query pagination and measured load performance. Existing targets such as p95 two seconds and judged NDCG/Recall are future gates, not achieved results.

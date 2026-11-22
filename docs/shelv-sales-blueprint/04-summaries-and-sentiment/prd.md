@@ -1,6 +1,12 @@
 # Shelv Book Summaries and Review Sentiment Product Requirements
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
+
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
 
 Give buyers a concise, source-grounded overview of a book and a transparent account of what actual reviewers say. Book summaries and review sentiment share an enrichment pipeline, but they use different evidence and must be displayed separately. Summaries can launch before Shelv has reviews; sentiment cannot honestly launch without them.
 

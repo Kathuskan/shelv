@@ -1,12 +1,18 @@
 # Shelv Librarian Assistant Product Requirements
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
+
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
 
 The Librarian helps readers and sellers understand Shelv policies and navigate common tasks. It uses retrieval augmented generation, or RAG: it finds approved source passages before composing an answer. It may look up a user's own order through a read-only authorized tool, but it does not make commercial decisions.
 
 ## Scope and users
 
-Guests can ask about buying, selling, account requirements, pickup, and published return policies. Authenticated users can ask about an order they are permitted to view. Administrators publish and retire knowledge documents and inspect feedback. An unresolved or disputed case goes to a human support path with a concise user-approved summary.
+Guests can ask about buying, selling, account requirements, seller-managed delivery, and published return policies. Authenticated users can ask about an order they are permitted to view. Administrators publish and retire knowledge documents and inspect feedback. An unresolved or disputed case goes to a human support path with a concise user-approved summary.
 
 Exclude automatic refunds, account changes, seller approval, payment collection, unsupported promises, and answers based on arbitrary uploaded books. Book discovery can link to semantic search, but policy retrieval and catalogue retrieval use separate tools and collections.
 

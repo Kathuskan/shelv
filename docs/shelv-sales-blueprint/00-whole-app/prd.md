@@ -1,93 +1,69 @@
 # Shelv Whole Application Product Requirements
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Shelv will help readers buy new and used physical books and help individuals and bookshops sell them. Build a dependable sales marketplace first, then add AI features that share one catalogue and improve discovery, listing quality, and support. Rental listings, borrowing, deposits, and late fees are outside the product scope.
+Shelv is a responsive marketplace for selling new and used physical books in Sri Lanka, priced in LKR. The sales core is implemented, the recommendation foundation is connected, and unified semantic search is a local experimental preview. Rentals are excluded. This document separates current behavior from future requirements; implemented does not mean accepted for live commerce.
+
+## Current component status
+
+| Component | Current implementation | Remaining scope |
+| --- | --- | --- |
+| Core marketplace | Accounts, seller approval, listings, saved books, delivery addresses, COD, Stripe adapter, orders, dispatch, reviews and disputes | Real database integration, gateway sandbox verification, settlement and production operations |
+| Recommendations | Opt-in authenticated recent feed, preferences, snapshots, attributed events, save/dismiss and reset | Live personalized ranking, similar-book surface, guest feeds, trusted outcome aggregation and real evaluation |
+| Semantic search | One title/author/topic/mood search field, private Python retrieval, live availability join, reviewed links | Human relevance acceptance, identity coverage, stronger filters and deployment |
+| Librarian assistant | Specification only | Approved policy corpus, cited retrieval and authorized read-only tools |
+| Summaries and sentiment | Specification only | Permitted sources, source-grounded generation and eligible review aggregation |
+| Pricing predictor | Specification only | Mature clean sales history, comparables, training and evaluation |
+| Vision auto-lister | Specification only | Photo extraction, editable drafts and mandatory seller confirmation |
 
 ## Product decisions
 
-- Launch as a responsive website for a concentrated Sri Lankan community, with LKR as the first currency. This market and currency are planning assumptions to confirm before accepting payments.
-- Support individual used-book sellers and approved bookshops selling new or used books. Start with one seller and one listing per checkout; new-book listings may hold multiple copies.
-- Use pickup as the first fulfillment method. Add seller-managed delivery only after shipping fees, address access, delivery evidence, and failure handling are implemented.
-- Every payment must create an auditable order. Seller payouts must follow an arrangement approved by the chosen payment provider. Until that is resolved, use sandbox payments or a clearly labeled pickup-payment pilot.
-- AI outputs are suggestions. Sellers confirm extracted details and set their own prices. Buyers can use search, browse, and purchase when every AI feature is disabled.
-- English is the initial interface and AI evaluation language. Store Sinhala and Tamil metadata from the start; release multilingual AI only after language-specific evaluations.
+- One seller and one listing per order, quantity 1–20; both new and used listings have explicit stock. Differently conditioned copies should be separate listings.
+- Delivery is the implemented fulfillment method. Buyers provide recipient, phone, address, city, district, postal code and instructions. Sellers arrange a courier and record dispatch and tracking. Pickup is not an implemented checkout option.
+- The seller sets a fixed per-order delivery fee. The server calculates LKR totals; there is no distance pricing or automated courier booking.
+- COD is available; Stripe hosted card checkout is enabled only when configured. Seller settlement is manual and has no payout ledger or transfers implementation.
+- Manual listing, ordinary browsing and checkout work without AI. Unified title/author search also requires the exported catalogue file even when the Python model is offline.
+- English is the interface language. Metadata and queries can contain other languages, but multilingual relevance has not passed independent language-specific acceptance.
 
-## Users and outcomes
+## Current customer journeys
 
-Readers need the correct title and edition, an honest condition description, available stock, a total price, and a dependable handover. Casual sellers need to publish quickly and understand what their books might sell for. Bookshops need stock counts and order handling. Administrators need moderation, account restrictions, payment reconciliation, and a way to resolve disputes.
+1. A guest browses available listings or searches the combined external catalogue and seller inventory. Search distinguishes available offers from relevant records with no verified offer.
+2. A buyer signs in, selects quantity, reviews the server quotation, provides a delivery address and chooses COD or configured card checkout.
+3. The API snapshots item, amount and address and reduces sellable stock transactionally. Card orders expire after 60 minutes; expiry/cancellation restores stock once.
+4. A signed webhook or server reconciliation confirms card payment. The seller prepares and dispatches a payable order; the buyer confirms delivery. COD cash collection is recorded separately by the seller.
+5. A delivered buyer can review once. Pre-dispatch cancellation and post-dispatch disputes follow actor-restricted transitions. Administrators resolve disputes and record manual cash refunds.
+6. Signed-in readers explicitly enable suggestions. Displayed cards produce attributed impressions; save and dismiss affect exclusions. The live feed remains newest-first.
 
-The first success measure is completed orders with acceptable support effort. AI success means a measurable improvement over the simpler experience, not merely a model returning an answer. Measure listing completion, search success, purchase conversion, repeat purchases, seller cancellations, refund rate, contribution per order, and support minutes per completed order.
+## Data and service ownership
 
-## Scope and component ownership
+Express and MongoDB own identity, listings, inventory, money and order permissions. Current models are User, Book, Order, Review, Notification, UserPreference, RecommendationSnapshot and InteractionEvent. Book combines seller listing and bibliographic metadata. BookWork, BookEdition, separate PaymentAttempt/Reservation/Settlement and a general domain-event outbox are future designs, not existing collections.
 
-| Component | Owns | Depends on |
-| --- | --- | --- |
-| Core marketplace | Identity, catalogue, listings, stock, orders, payments, reviews | Hosting and operational policies |
-| Recommendation engine | Ranked discovery feeds and explanations | Catalogue and consented interaction events |
-| Librarian assistant | Cited policy answers and authorized order lookup | Approved knowledge and read-only business tools |
-| Summaries and sentiment | Source-grounded book overviews and review aggregates | Permitted content and published reviews |
-| Pricing predictor | Seller-facing comparable ranges and later predictions | Clean completed-sale history |
-| Semantic vibe search | Natural-language retrieval with hard filters | Catalogue embeddings and lexical search |
-| Vision auto-lister | Editable drafts from seller photographs | Uploads, catalogue matching, AI jobs |
+The Node process starts a 30-second payment/refund/notification worker. Notification records are transactionally created email tasks, not a general AI event bus. Redis, BullMQ and a shared FastAPI enrichment service are not installed.
 
-The whole-app technology guide owns common infrastructure, event formats, deployment, and secrets. Component guides add their own endpoints and evaluation steps without introducing separate databases or queues by default.
+The separate shelv-vibe-search repository owns versioned catalogue indexing, embeddings, evaluations and a private Python HTTP retrieval service. Express calls it using a server-only token, then checks current seller eligibility and stock. Canonical ISBNs or administrator-reviewed identity links join source records to offers. Private addresses and payment details are not embedded.
 
-## Essential customer journeys
+## Revised build sequence
 
-1. A buyer searches or browses, compares available listings for the correct edition, selects quantity and fulfillment, sees the complete price, and reserves stock.
-2. The server creates a payment attempt from the order snapshot. A verified provider notification updates payment state. The buyer sees pending until the server confirms payment.
-3. The seller receives an order task, prepares the book, and records handover. The buyer confirms receipt or raises a problem. Completion makes a verified review eligible.
-4. A seller enters details manually or uploads photographs. The auto-lister suggests catalogue matches and visible details. The seller confirms edition, condition, price, stock, and pickup area before publication.
-5. A buyer uses vibe search or a recommendation feed. Both return ordinary listings and pass through the same authoritative stock and seller checks.
-6. The Librarian retrieves policy evidence and, when authenticated, calls an order lookup scoped to that buyer or seller. It cannot refund, approve a seller, or change an order.
+1. Verify and harden the implemented sales core using a separate replica-set test database and gateway sandbox; settle courier, refund and payout operations.
+2. Preserve the connected recommendation foundation. Connect saved-book/content ranking to the live feed after evaluating it against the current recency baseline.
+3. Improve and evaluate the existing semantic preview and catalogue identity links before promoting it. Search was built before the originally proposed shared AI service and summaries.
+4. Add the Librarian using published policies and strictly authorized read-only order tools. Choose its enrichment/runtime infrastructure explicitly; the search service is not a general chatbot service.
+5. Add source-grounded overviews and vision listing drafts after source permissions, versioning, job handling and review gates exist.
+6. Add richer personalization and review sentiment when genuine data supports evaluation; train pricing last using mature completed-sale outcomes.
 
-## Shared data and integration
+Folder numbers identify scopes, not mandatory chronological order. No calendar or measured uplift is promised.
 
-Separate BookWork, BookEdition, and Listing. A work represents the underlying book; an edition identifies language, publisher, publication year, format, and optional ISBN; a listing represents one seller's sellable stock and condition. Summaries normally attach to a work or edition. Price suggestions attach to edition and condition. Checkout always targets a listing.
+## Release requirements and gaps
 
-The Express API is the business authority. It authenticates users, validates writes, and records domain events in an outbox in the same database transaction. A Node worker delivers events to Redis queues and calls the private Python AI service. AI results include source version, model version, and provenance; the worker writes validated results to the appropriate collection. Stale results are rejected.
+- Sale-only inventory, server totals, transactional stock, request idempotency and restricted address access are implemented and covered by automated logic tests. Real MongoDB concurrency suites remain unexecuted in this review.
+- Card return navigation is never proof of payment. Late payment on cancelled/expired orders queues a refund rather than reviving fulfillment.
+- Recommendation consent is checked by the server; opt-out deletes events/snapshots and clears derived preferences while preserving core bookmarks.
+- Search descriptions are quoted as evidence; similarity does not prove a mood or topic claim. The local peaceful-reading and genetics failures remain open.
+- Cookie-session migration, full audit logging, backup restoration, payout accounting, shared rate limits and leased multi-instance jobs remain backlog.
+- Performance numbers in older component plans are targets, not measured service levels. Sequential smoke timings are not load tests.
 
-Search and recommendation indexes are derived data. Before returning a result, the API rechecks current listing visibility, price, stock, and seller status. Before reserving, it repeats those checks transactionally. Policy text, public catalogue text, and private orders must remain separate retrieval domains.
+## Verification and next decisions
 
-## Build order and dependency gates
+On 13 October 2026, npm test passed 53 tests with two database integration suites skipped; frontend lint and build passed. This review did not perform live payments, refunds, email delivery, courier booking, production deployment or database migration. Previously recorded real-model search evidence is in docs/vibe-search/VERIFICATION.md and is not a new model-quality acceptance.
 
-| Stage | Build | Exit criterion |
-| --- | --- | --- |
-| 0 | Repair existing code and remove rental paths | Build and security regression tests pass |
-| 1 | Sales marketplace and event collection | One complete purchase, cancellation, and refund flow is traceable |
-| 2 | Basic recommendation feed | Popular and content-based feeds work without a trained model |
-| 3 | Shared AI service and grounded summaries | Versioned jobs, source permissions, evaluations, and cost limits work |
-| 4 | Semantic vibe search | Beats keyword baseline on an agreed query set |
-| 5 | Librarian assistant | Answers are cited and private-order isolation tests pass |
-| 6 | Vision auto-lister | Sellers confirm drafts and correction rates meet the agreed target |
-| 7 | Review sentiment and personalized recommendations | Enough real reviews and interaction data exist for honest evaluation |
-| 8 | Pricing predictor | Completed-sale data supports a model that beats comparable medians |
-
-Rule-based price comparables can appear after stage 1. The trained pricing predictor waits for evidence. Review sentiment is part of stage 3's component design but remains hidden until there are enough eligible reviews. Stages are dependency gates, not promised calendar dates.
-
-## Release requirements
-
-- CORE-01: New and Used are the only condition families; all purchasable listings are sales. Legacy rentals are archived for seller review, never silently converted.
-- CORE-02: Stock cannot become negative. Concurrent requests for the last copy produce one reservation.
-- CORE-03: Repeated or out-of-order payment notifications cannot create duplicate fulfillment or payouts.
-- AI-01: An AI outage cannot prevent listing manually, browsing, checkout, or order lookup.
-- AI-02: Generated content displays its purpose, evidence, and correction or reporting path. Missing evidence produces an unavailable state.
-- DATA-01: Events carry pseudonymous identity where possible. Private addresses, payment credentials, and support conversations never enter public vectors.
-- OPS-01: There is a tested restoration procedure, a payment discrepancy queue, and an administrator audit trail.
-
-Initial engineering targets are p95 under 800 ms for ordinary cached catalogue reads and under 2 seconds for search at 20 concurrent pilot users. Hosted AI tasks use separate time budgets. These are proposed test targets, not measured performance or contractual service levels.
-
-## Adoption and measurement
-
-Run a small pilot with relevant inventory and manually assisted handovers. Instrument impressions before using clicks to evaluate recommendations. Record server-confirmed paid and completed events; do not accept browser purchase events as transaction truth. Review the funnel weekly and separate new-book and used-book results.
-
-A component ships only after its acceptance tests pass, the fallback is demonstrated, and operating cost is recorded. Keep comparison groups where traffic permits; at low traffic use task-based user studies and report uncertainty rather than claiming statistical uplift.
-
-## Migration and unresolved business choices
-
-The current repository has listing and account screens but lacks durable orders and stock reservations. The reviewed production build fails at the payment-success import; localhost API calls, OTP bypasses, unrestricted listing updates, and payment price trust need repair first. Existing source files are not changed by this planning package.
-
-Before live commerce, the founder must decide seller approval evidence, commission, pickup locations, refund and cancellation policy, settlement timing, support ownership, and gateway eligibility. Do not advertise buyer protection or seller payouts beyond what the implemented operations can deliver.
-
-Each component has a separate PRD and technology guide in this package. Read the whole-app technology guide next, followed by the core marketplace pair.
+Before live commerce, decide provider eligibility, seller settlement, cancellation/return policy, support ownership and retention. Read ../../PROJECT_STATUS.md for the audit and the component setup guides for actual commands.

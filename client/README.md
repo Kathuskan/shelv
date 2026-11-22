@@ -1,16 +1,15 @@
-# React + Vite
+# Shelv frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The active React/Vite application lives in src/App.jsx and src/core. It supports sales-only browsing, profiles, seller listings, delivery checkout, order fulfillment, administration, opt-in recent-book suggestions and one unified title/author/topic/mood search field.
 
-Currently, two official plugins are available:
+## Local setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+From the repository root, restore dependencies with npm --prefix client ci. Set VITE_API_URL=http://localhost:5001 in client/.env, then run npm run dev alongside npm run server. Use localhost consistently with the configured CLIENT_URL.
 
-## React Compiler
+## Verification
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+npm run lint and npm run build check the frontend. npm --prefix client run test:ui is an optional fixture browser check requiring separately installed Playwright and a compatible browser; see the root README for tooling configuration.
 
-## Expanding the ESLint configuration
+Older src components outside App.jsx's route tree are retained legacy work. src/core/Recommendations.jsx displays recent-api-v1, not the offline personalized lessons. src/core/VibeSearch.jsx renders unified results; the server needs matching exported metadata and a configured private Python service for semantics.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+See [project status](../docs/PROJECT_STATUS.md), [main setup](../README.md) and [search integration](../docs/vibe-search/README.md). No secrets belong in VITE variables or checked-in files.

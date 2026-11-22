@@ -1,6 +1,12 @@
 # Shelv Computer Vision Auto Lister Technology and Setup
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
+
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
 
 Use Cloudinary private draft assets, the shared BullMQ worker, and a vision-capable model through the private Python service. Use Pillow for decoded-image checks and resizing. Begin with hosted extraction and catalogue matching; custom computer-vision training and GPU infrastructure are unnecessary for the first release.
 
@@ -42,7 +48,7 @@ The full schema adds evidenceImageId and extraction method to each field. Model 
 ```dotenv
 VISION_AUTOLIST_ENABLED=false
 VISION_MAX_IMAGES=5
-VISION_MAX_IMAGE_BYTES=8388608
+VISION_MAX_IMAGE_BYTES=5242880
 VISION_MAX_LONG_EDGE=2000
 VISION_JOB_TIMEOUT_SECONDS=20
 VISION_DRAFT_RETENTION_DAYS=7
@@ -64,6 +70,6 @@ cd ai-service
 
 The manifest references authorized test images and human-labeled title, author, ISBN, edition, and visible defects. Track extraction accuracy separately from final seller-corrected accuracy. Test rotated images, glare, fake ISBNs, non-book photos, malicious text in images, wrong-owner access, duplicate jobs, expired assets, and provider refusal.
 
-Deploy through the existing private AI service and worker. Pilot with a small seller group, cap concurrent image calls, and review correction logs without retaining unnecessary private photos. Roll back with VISION_AUTOLIST_ENABLED=false; the normal form remains available. Monitor abandoned-draft cleanup and orphaned storage costs.
+Deploy through the proposed private AI enrichment service and job worker after implementing them. Pilot with a small seller group, cap concurrent image calls, and review correction logs without retaining unnecessary private photos. Roll back with VISION_AUTOLIST_ENABLED=false; the normal form remains available. Monitor abandoned-draft cleanup and orphaned storage costs.
 
 Official image-input reference: https://developers.openai.com/api/docs/guides/images-vision

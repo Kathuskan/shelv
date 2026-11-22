@@ -1,8 +1,14 @@
 # Shelv Pricing Predictor Technology and Setup
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Implement the comparable-price baseline in the business API and the trained model in the existing Python service. Use pandas, NumPy, scikit-learn, and joblib. No generative model is needed to predict a number. This component reuses the shared database, worker, feature flags, and model registry.
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
+
+Implement the comparable-price baseline in the business API and the trained model in a proposed private Python inference module. Use pandas, NumPy, scikit-learn, and joblib. No generative model is needed to predict a number. Reuse the business database, and implement the required jobs, feature flags and model registry before deployment.
 
 ## Setup sequence
 

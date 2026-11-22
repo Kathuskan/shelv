@@ -1,47 +1,39 @@
 # Shelv Recommendation Engine Product Requirements
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Help readers discover relevant available books without requiring a precise search. Start with transparent popularity and content rules, then train personalized ranking only when genuine interaction data supports it. This is the first discovery component after the core marketplace and event instrumentation.
+The recommendation foundation is connected to the homepage. Signed-in readers can enable a recent-books feed and collect attributed suggestion activity. Personalized content ranking and evaluation have been explored in offline teaching scripts but are not the live ranking algorithm.
 
-## Users and scope
+## Implemented experience
 
-Guests receive recent, popular, and category-relevant books. Signed-in readers can select preferred genres and languages, see suggestions related to saved or purchased books, dismiss suggestions, and turn personalization off. Product pages show similar available books. Sellers benefit from relevant exposure but cannot buy hidden ranking priority.
+Guests browse without discovery tracking. Signed-in readers explicitly opt in, then see up to six suggestions with the reason Recently listed. They can refresh, save, dismiss or turn off and clear history. The ordinary catalogue remains usable if suggestions fail. Language and genre preferences can be edited through the API; a preference editor is not present in the UI.
 
-Semantic vibe search handles an explicit natural-language query. This engine handles feeds when the reader has not supplied a query. Both reuse catalogue vectors later, but they have different evaluation datasets and user controls.
+Saving uses the core bookmark API first and records the recommendation event separately. Saved/core-bookmarked and dismissed listings are excluded. Dismissal removes its derived saved input and wins until reset. Reset clears discovery preferences/history and rotates the opaque actor ID, while keeping core bookmarks.
 
-## Requirements
+## Current ranking and requirements
 
-- REC-01: Return only active, eligible listings, with price and availability rechecked by the core API.
-- REC-02: Provide a useful guest and new-user fallback without interaction history.
-- REC-03: Show a truthful reason such as matching a selected genre; do not invent reading preferences.
-- REC-04: Deduplicate repeated editions and limit domination by one seller or author using configurable diversity rules.
-- REC-05: Respect language, condition, and explicit user preferences. Allow dismissing a title and resetting personalization.
-- REC-06: Record impressions with rank, requestId, algorithmVersion, and experiment assignment before interpreting click data.
-- REC-07: Degrade to recent or popular listings if personalized inference times out.
+- REC-01 Implemented: active sale listings with stock, eligible sellers and current prices; exclude the reader's own listings.
+- REC-02 Partial: newest-first fallback for opted-in users. Anonymous recommendation feeds and popularity ranking are future work.
+- REC-03 Implemented: truthful RECENTLY_LISTED reason. The UI does not claim learned interests.
+- REC-04 Partial: cap three listings per seller/author and deduplicate nonempty normalized ISBNs. Configurable caps and full edition deduplication are future work.
+- REC-05 Partial: exact language/genre filtering, saves, dismissals and reset. Condition preference and live saved-book similarity ranking are future work.
+- REC-06 Implemented: server-issued request snapshots and impression/click/save/dismiss attribution with rank, version and experiment assignment.
+- REC-07 Future: no Python inference is called, so an inference fallback is not yet needed. Feed errors leave normal browsing available.
 
-## Data and ranking progression
+The algorithm is recent-api-v1, sorted by createdAt descending then _id descending. It scans at most 500 candidates and may return fewer results after eligibility/diversity filters. No training, popularity aggregation or embedding profile currently ranks the live feed.
 
-Use BookEdition metadata and eligible Listing availability for the initial feed. Popularity counts should favor server-confirmed outcomes and unique participants; cap repeated clicks and exclude seller self-interactions and detected bots. A fresh listing needs an exploration opportunity rather than being permanently hidden by older inventory.
+## Consent and events
 
-Phase one combines metadata similarity, recency, and bounded popularity. Phase two uses shared edition embeddings and an optional preference vector formed from positive interactions. A candidate weighting experiment could assign view 1, save 3, and completed purchase 5, with time decay; these are tuning starting points, not established behavioral truths.
+Only authenticated opted-in users can use discovery endpoints. The server derives actor identity, algorithm version and surface. An event must match a retained snapshot, listing and rank. An impression is accepted before other actions. Exact retries deduplicate; conflicting event IDs fail. Payments and completed orders cannot be submitted as browser discovery events.
 
-Phase three evaluates collaborative or learned ranking against the earlier baseline. Sparse or cold users continue to use content-based fallbacks. Do not train a purchase model on synthetic transactions or treat unexposed books as known dislikes.
+Client impressions require at least half the card visible in an active tab; direct actions ensure impression delivery first. Failed click tracking does not block navigation. There is no durable browser retry queue, so network failures can undercount analytics.
 
-## Journey and integration
+## Offline progression already implemented
 
-The homepage asks Express for a named recommendation surface. Express passes a pseudonymous preference context to the private inference service when enabled. It hydrates returned edition or listing IDs, applies business eligibility filters, and returns ranked cards with explanation codes. The browser reports displayed impressions and subsequent actions. Server order events supply trusted outcomes.
+Eight fictional exercises cover exposure, recency candidates, category/author similarity, saved-book profiles, cold start, Recall@3/NDCG@3, exploration and feedback. They run in memory and do not write MongoDB or train on real readers. Their relevance labels and scores are teaching examples, not evidence of production uplift. The offline feedback exercise permits explicit re-save reversal; the live service deliberately keeps dismissals until reset.
 
-When a listing sells out, cached candidates may remain temporarily but are filtered before display. User opt-out deletes or disables the derived preference profile and excludes future events from personalization according to the retention policy.
+## Remaining build and acceptance
 
-## Acceptance and evaluation
+Connect evaluated content/profile ranking to the live feed using actual saved-book metadata, keep the recency baseline for comparison and preserve seller/stock/privacy constraints. Add a similar-books surface, guest behavior if required, trusted server order outcomes, normalized metadata and stronger edition identity before claiming the full original recommendation scope complete.
 
-Create a fixed catalogue with cold users, sparse users, out-of-stock listings, multiple copies, and restricted sellers. Every scenario must produce eligible results or an honest empty state. Never display the user's own listings as purchase recommendations by default.
-
-Use Recall at 10, NDCG at 10, catalogue coverage, seller concentration, and new-item exposure. Train and evaluate with time-based splits and train-only feature construction. Report cold-user and cold-edition performance separately. Proposed release gate: beat the popularity baseline on held-out relevance while maintaining availability and diversity constraints; do not choose an arbitrary interaction count as proof of readiness.
-
-Online measures are saves and completed purchases per recommendation impression, with cancellation rate and latency as guardrails. Use a small rollout and predeclared comparison window. Initial p95 response target is 800 ms for cached recommendations; fall back after a short inference timeout.
-
-## Build order and risks
-
-Build event schemas and a recent/popular feed first, content similarity next, embedding candidates after semantic infrastructure, and collaborative ranking last. Main risks are cold start, popularity feedback loops, fraudulent engagement, privacy leakage, and recommending unavailable stock. Keep model and rule versions visible in internal diagnostics and rollback to the basic feed independently of the rest of the app.
+Evaluate real consented data with time-based splits and independently judged cases. Use relevance, coverage, seller concentration and saves/completed purchases per impression; synthetic lessons cannot satisfy the release gate. Database concurrency/opt-out persistence tests require a separate replica set and remain skipped in this review.

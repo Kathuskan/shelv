@@ -1,8 +1,14 @@
 # Shelv Book Summaries and Review Sentiment Technology and Setup
 
-Version 1.0 | 2 October 2026 | Owner: Shelv founder
+Version 1.1 | 13 October 2026 | Owner: Shelv founder
 
-Use the shared FastAPI service, hosted text model, MongoDB artifact records, and BullMQ worker. Keep overview generation and review aggregation as different job types in the same deployment. The existing whole-app Python environment already contains the required SDK, Pydantic, and database client.
+## Implementation status
+
+This component remains a future specification as of 13 October 2026. No runtime UI, endpoints, models or jobs for it are implemented in this app. The sales core, opt-in recency recommendation feed and separate Python semantic-search preview exist; see the whole-app guides for their actual setup.
+
+References below to shared FastAPI, Atlas vectors, Redis/BullMQ, AI artifacts, work/edition collections, hosted providers or worker commands describe proposed additions. These services are not installed by the current app and must not be treated as runnable setup. Reconcile their contracts with the current Book model and /api commerce routes before implementation. The existing search service owns public catalogue retrieval only; keep private policy/order retrieval separate.
+
+Use the shared FastAPI service, hosted text model, MongoDB artifact records, and BullMQ worker. Keep overview generation and review aggregation as different job types in the same deployment. Provision the required SDK, Pydantic and database client when implementing the proposed enrichment environment; the current search environment does not provide this runtime.
 
 ## Setup and ingestion
 

@@ -10,6 +10,8 @@ const Review = require("./models/Review");
 const auth = require("./middleware/authMiddleware");
 const rateLimit = require("./lib/rateLimit");
 const discoveryRouter = require("./routes/discovery");
+const vibeRouter = require("./routes/vibeSearch");
+const { isbn13 } = require("./services/vibeSearch");
 const discovery = require("./services/discovery");
 const v = require("./lib/validation");
 const createOrders = require("./services/orders");
@@ -87,6 +89,7 @@ function bookInput(body) {
     );
     out.status = body.status;
   }
+  out.isbnCanonical = isbn13(out.isbn) || "";
   return out;
 }
 function createApp({ gateway = createGateway(), mail = sendEmail } = {}) {
@@ -119,6 +122,7 @@ function createApp({ gateway = createGateway(), mail = sendEmail } = {}) {
     })
   );
   app.use(express.json({ limit: "64kb" }));
+  app.use("/api/v1", vibeRouter());
   app.use("/api/v1", discoveryRouter());
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.get("/api/config", (_req, res) =>

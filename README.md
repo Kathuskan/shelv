@@ -1,6 +1,8 @@
-# Shelv — book sales core
+# Shelv — book marketplace and discovery
 
 A React + Express marketplace for **new and used book sales**, with delivery addresses, cash on delivery, Stripe card checkout, stock reservations, seller dispatch, tracking, receipt confirmation and verified purchase reviews. The active application does not offer rentals.
+
+Current implementation review: [status, changes and remaining work](docs/PROJECT_STATUS.md). The core is implemented, live recommendations are a recency baseline, and connected semantic search remains experimental.
 
 ## Start locally
 
@@ -98,7 +100,7 @@ This creates a uniquely named `shelv_test_*` database and drops only that test d
 
 `client/scripts/check-ui.cjs` is an optional Playwright browser smoke test using isolated API fixtures. Install Playwright and its browser in your development/test tooling, start Vite, then run `npm --prefix client run test:ui`. `PLAYWRIGHT_MODULE` may point to an existing Playwright package; `CHROME_PATH` may point to a compatible local browser executable. It does not access real accounts or payments.
 
-Validation on this implementation pass: production build and frontend lint passed; 15 business-rule and signature tests passed. The database integration suite was **not run**, because a separate test database was unavailable and the temporary database dependency download failed. The scripted browser runner could not download Chromium; the buyer checkout → seller dispatch → buyer receipt path was instead checked in the in-app browser against an isolated local fixture service, including a 390 px mobile layout. No live database migration, payment, refund, email, courier booking or deployment was performed.
+Review on 13 October 2026: frontend lint/build passed; 53 server tests passed and two real database suites were skipped because no separate TEST_MONGO_URI was supplied. HTTP fixture tests passed after allowing local ports. No live payments/refunds, migration, email, media upload, OAuth configuration, courier booking or deployment were verified in this review. Earlier browser/model smoke evidence is recorded separately in docs/vibe-search/VERIFICATION.md; software tests do not establish semantic relevance.
 
 ## Code map and boundaries
 
@@ -109,14 +111,16 @@ The homepage offers signed-in readers an opt-in suggestions section with save,
 dismiss, refresh and turn-off controls; the live endpoint uses a newest-first baseline.
 The offline recommendation lessons remain available separately.
 
+The Python [Shelv Vibe Search project](https://github.com/Kathuskan/shelv-vibe-search) is maintained in a separate repository. Its versioned indexing pipeline and private retrieval API connect to the homepage's single title/author/topic/mood search bar. Shelv checks current seller availability after semantic ranking and shows both available and unavailable matches. See the [setup, identity-matching, refresh and rollback guide](docs/vibe-search/README.md). A real built index and running service are required; model quality is still experimental. Local ML archives and datasets are excluded from this app repository.
+
 - `client/src/App.jsx` and `client/src/core/`: active sales-only screens and API helpers.
 - `server/app.js`: testable HTTP application; authentication, catalogue, order and administration routes.
 - `server/services/orders.js`: transactional inventory, order lifecycle, payment confirmation and refunds.
 - `server/services/gateway.js`: Stripe adapter; `server/services/worker.js`: reconciliation/outbox processing.
 - `server/models/Order.js`: immutable purchase/delivery snapshot, lifecycle history and payment/shipping state.
 - `server/index.js`: environment checks, database connection, index initialization and worker startup.
-- `docs/shelv-sales-blueprint/`: whole-app and component PRD/stack documents from the planning phase. AI components remain future phases.
+- `docs/shelv-sales-blueprint/`: updated whole-app/component PRD and setup documents, with current implementations separated from future requirements.
 
 Older frontend components remain outside the active route tree to preserve existing work; old backend routers now return a retirement response if accidentally mounted. The active app uses the shared API base URL.
 
-Operational boundaries: single API/worker instance for the pilot; rate limiting is process-local, and notification delivery is at-least-once. Use shared rate limiting, a leased job queue and monitoring before horizontal scaling. Add reserve-abuse controls, automatic courier integration, payout accounting, image cleanup and stronger production observability as the marketplace grows. Administrators currently see the latest 500 users/listings; orders and the public catalogue are paginated. AI recommendations, RAG, summaries, semantic search, pricing prediction and vision listing are not part of this sales core.
+Operational boundaries: single API/worker instance for the pilot; rate limiting is process-local, and notification delivery is at-least-once. Use shared rate limiting, a leased job queue and monitoring before horizontal scaling. Add reserve-abuse controls, automatic courier integration, payout accounting, image cleanup and stronger production observability as the marketplace grows. Administrators currently see the latest 500 users/listings; orders and the public catalogue are paginated. Learned live recommendation ranking, RAG, summaries/sentiment, pricing prediction and vision listing remain future work. Recency recommendations and experimental semantic search are connected. Unified exact-query search still requires its exported metadata file even when Python is offline.

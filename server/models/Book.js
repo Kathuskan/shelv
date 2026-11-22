@@ -4,6 +4,11 @@ const bookSchema = new mongoose.Schema({
     title: { type: String, required: true, trim: true },
     author: { type: String, required: true },
     isbn: { type: String, default: '', trim: true },
+    isbnCanonical: { type: String, default: '', index: true },
+    // Admin-reviewed external catalog identities; sellers cannot set these.
+    catalogRecordIds: { type: [String], default: [], index: true },
+    catalogMatchFingerprint: { type: String, default: '' },
+    catalogMatchEvidence: { type: Map, of: String, default: {} },
     category: { type: String, required: true },
     description: { type: String, required: true },
     contactEmail: { type: String, select: false },

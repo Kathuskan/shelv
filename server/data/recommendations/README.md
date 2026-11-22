@@ -1,3 +1,36 @@
+# Runtime and lesson boundaries
+
+Updated 13 October 2026. The exercises below remain fictional offline lessons, including personalized ranking. A separate persistent opt-in homepage feed now exists in server/services/discovery.js; it uses recent-api-v1 rather than the lesson rankers. Consent, server attribution, MongoDB deduplication and reset routes are implemented there, while guest feeds, live content ranking and outcome aggregation remain future work. References below to future production checks describe what the individual lesson does not implement, not a claim that the persistent API is absent. See ../../../docs/shelv-sales-blueprint/02-recommendation-engine/event-api.md.
+
+# Search experiment: reuse the existing books
+
+Run `npm --prefix server run learn:search` for example searches, or
+`npm --prefix server run learn:search -- "books about fantasy"` for your own query.
+
+This offline experiment uses the 11 fictional listing records from lessons 1, 3,
+and 4. It does not use reader histories, connect to MongoDB, or change the website.
+It matches title, author, and category words, with a small rule to remove request
+phrases such as "I need". Exact title matches stay specific to that title. Other
+matches put available listings first and keep zero-stock listings clearly marked
+as unavailable. Archived listings are excluded. These are sample stock checks,
+not full production seller eligibility checks.
+
+`search-metadata.json` now adds explicitly invented descriptions, themes, moods,
+and reading levels for all 11 fictional records, joined by listing ID. This
+separate file leaves earlier lesson inputs intact. Both editions of The Glass
+Dragon have consistent story tags; the Tamil edition has English search metadata.
+These descriptions are authored teaching content, not facts about real books.
+
+Descriptive searches match all non-filler query words across descriptions and
+tags. For example, `npm --prefix server run learn:search -- "a comforting story about friendship"`
+returns The Lantern Library as available, then The Last Tea Shop as unavailable.
+Explanations quote matching fields rather than generate additional claims.
+This is a keyword baseline, not embedding search or RAG: synonyms, paraphrases,
+negation, and ambiguous "gen" are not understood. A semantic model is still needed
+for meaning-based retrieval; these records provide its future descriptive input.
+Missing matches mean "not found in this sample", not "unavailable everywhere".
+Do not treat these fictional plots as externally verified book information.
+
 # Recommendation lesson 1: learning from exposure
 
 Run from the repository root:
