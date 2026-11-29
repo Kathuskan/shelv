@@ -85,7 +85,20 @@ function Shell() {
                   <Link to="/seller/orders">Seller orders</Link>
                 )}
                 {user?.role === "admin" && <Link to="/admin">Admin</Link>}
-                <Link to="/profile">Account</Link>
+                <Link
+                  to="/profile"
+                  className="nav-avatar"
+                  aria-label="Account"
+                  title={user?.name || "Account"}
+                >
+                  {user?.avatar ? (
+                    <img src={user.avatar} alt="" aria-hidden="true" />
+                  ) : (
+                    <span aria-hidden="true">
+                      {(user?.name || "A").charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </Link>
                 <button className="text-button" onClick={logout}>
                   Sign out
                 </button>

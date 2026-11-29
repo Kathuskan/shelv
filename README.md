@@ -2,7 +2,7 @@
 
 A React + Express marketplace for **new and used book sales**, with delivery addresses, cash on delivery, Stripe card checkout, stock reservations, seller dispatch, tracking, receipt confirmation and verified purchase reviews. The active application does not offer rentals.
 
-Current implementation review: [status, changes and remaining work](docs/PROJECT_STATUS.md). The core is implemented, live recommendations are a recency baseline, and connected semantic search remains experimental.
+Current implementation review: [status, changes and remaining work](docs/PROJECT_STATUS.md). The core is implemented, live recommendations are a recency baseline, and semantic vibe search is integrated and tested (relevance quality is still experimental).
 
 ## Start locally
 
@@ -100,7 +100,7 @@ This creates a uniquely named `shelv_test_*` database and drops only that test d
 
 `client/scripts/check-ui.cjs` is an optional Playwright browser smoke test using isolated API fixtures. Install Playwright and its browser in your development/test tooling, start Vite, then run `npm --prefix client run test:ui`. `PLAYWRIGHT_MODULE` may point to an existing Playwright package; `CHROME_PATH` may point to a compatible local browser executable. It does not access real accounts or payments.
 
-Review on 13 October 2026: frontend lint/build passed; 53 server tests passed and two real database suites were skipped because no separate TEST_MONGO_URI was supplied. HTTP fixture tests passed after allowing local ports. No live payments/refunds, migration, email, media upload, OAuth configuration, courier booking or deployment were verified in this review. Earlier browser/model smoke evidence is recorded separately in docs/vibe-search/VERIFICATION.md; software tests do not establish semantic relevance.
+Review on 22 November 2026 (feature/vibe-search): 55 server tests total, 53 passed, 2 skipped, 0 failed. Frontend lint and build passed. Two MongoDB integration suites were skipped because no separate `TEST_MONGO_URI` was supplied. No live payments/refunds, migration, email, media upload, OAuth configuration, courier booking or deployment were verified. Semantic smoke evidence is recorded in [docs/vibe-search/VERIFICATION.md](docs/vibe-search/VERIFICATION.md); software tests do not establish semantic relevance.
 
 ## Code map and boundaries
 
@@ -113,14 +113,26 @@ The offline recommendation lessons remain available separately.
 
 The Python [Shelv Vibe Search project](https://github.com/Kathuskan/shelv-vibe-search) is maintained in a separate repository. Its versioned indexing pipeline and private retrieval API connect to the homepage's single title/author/topic/mood search bar. Shelv checks current seller availability after semantic ranking and shows both available and unavailable matches. See the [setup, identity-matching, refresh and rollback guide](docs/vibe-search/README.md). A real built index and running service are required; model quality is still experimental. Local ML archives and datasets are excluded from this app repository.
 
+The unified search endpoint is `GET /api/v1/search?q=...&limit=24&condition=New`. Blank queries show normal marketplace browsing. Exact title and author lookups work through the same bar even when the Python service is offline, provided the exported full-catalog metadata file is present. Export it with:
+
+```sh
+python3 server/scripts/prepare-search-catalog.py \
+  --input data/final/2026-10-12/books_final.csv \
+  --output data/vibe_search/catalog-search.json
+```
+
+Set `VIBE_CATALOG_PATH` to override the default location. Set `VIBE_SEARCH_URL` to point at the running Python retrieval service. Without a valid metadata file, all non-blank unified queries fail; blank-query marketplace browsing is unaffected.
+
 - `client/src/App.jsx` and `client/src/core/`: active sales-only screens and API helpers.
 - `server/app.js`: testable HTTP application; authentication, catalogue, order and administration routes.
 - `server/services/orders.js`: transactional inventory, order lifecycle, payment confirmation and refunds.
 - `server/services/gateway.js`: Stripe adapter; `server/services/worker.js`: reconciliation/outbox processing.
+- `server/services/unifiedSearch.js`: intent parsing, lexical catalog lookup, Python semantic merge and availability join.
+- `server/services/vibeSearch.js`: HTTP client for the Python retrieval service, ISBN helpers and identity fingerprinting.
 - `server/models/Order.js`: immutable purchase/delivery snapshot, lifecycle history and payment/shipping state.
 - `server/index.js`: environment checks, database connection, index initialization and worker startup.
 - `docs/shelv-sales-blueprint/`: updated whole-app/component PRD and setup documents, with current implementations separated from future requirements.
 
 Older frontend components remain outside the active route tree to preserve existing work; old backend routers now return a retirement response if accidentally mounted. The active app uses the shared API base URL.
 
-Operational boundaries: single API/worker instance for the pilot; rate limiting is process-local, and notification delivery is at-least-once. Use shared rate limiting, a leased job queue and monitoring before horizontal scaling. Add reserve-abuse controls, automatic courier integration, payout accounting, image cleanup and stronger production observability as the marketplace grows. Administrators currently see the latest 500 users/listings; orders and the public catalogue are paginated. Learned live recommendation ranking, RAG, summaries/sentiment, pricing prediction and vision listing remain future work. Recency recommendations and experimental semantic search are connected. Unified exact-query search still requires its exported metadata file even when Python is offline.
+Operational boundaries: single API/worker instance for the pilot; rate limiting is process-local, and notification delivery is at-least-once. Use shared rate limiting, a leased job queue and monitoring before horizontal scaling. Add reserve-abuse controls, automatic courier integration, payout accounting, image cleanup and stronger production observability as the marketplace grows. Administrators currently see the latest 500 users/listings; orders and the public catalogue are paginated. The unified catalog is scanned in memory; the Python semantic service is queried per request and must be running independently. Learned live recommendation ranking, RAG, summaries/sentiment, pricing prediction and vision listing remain future work. Recency recommendations and experimental semantic vibe search are both connected.
