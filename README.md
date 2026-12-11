@@ -4,7 +4,7 @@ A React + Express marketplace for **new and used book sales**, with delivery add
 
 Current implementation review: [status, changes and remaining work](docs/PROJECT_STATUS.md). The core is implemented, live recommendations are a recency baseline, and semantic vibe search is integrated and tested (relevance quality is still experimental).
 
-## Start locally
+## How to Start locally
 
 Prerequisites: Node.js 22 LTS or newer and MongoDB Atlas or a MongoDB replica set. Orders use transactions, so a stand-alone MongoDB server is not supported.
 
